@@ -1,0 +1,63 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: social_network_db
+    environment:
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "1000239"
+      POSTGRES_DB: "social_network"
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    restart: always
+    networks:
+      - social_network_net
+
+  auth-service:
+    build:
+      context: ./auth-service
+    container_name: auth-service
+    ports:
+      - "8081:8081"
+    environment:
+      - JWT_SECRET=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/social_network
+    depends_on:
+      - postgres
+    networks:
+      - social_network_net
+
+  user-service:
+    build:
+      context: ./user-service
+    container_name: user-service
+    ports:
+      - "8082:8082"
+    environment:
+      - JWT_SECRET=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/social_network
+    depends_on:
+      - postgres
+    networks:
+      - social_network_net
+
+  post-service:
+    build:
+      context: ./post-service
+    container_name: post-service
+    ports:
+      - "8083:8083"
+    environment:
+      - JWT_SECRET=404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/social_network
+    depends_on:
+      - postgres
+    networks:
+      - social_network_net
+
+networks:
+  social_network_net:
+    driver: bridge
